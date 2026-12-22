@@ -95,5 +95,3 @@ MIT License - Feel free to use and adapt.
 ## Author
 
 **Florian Nègre**  
-Fractional Chief Growth Officer | B2B SaaS & FinTech  
-https://negreflorian.com
