@@ -65,7 +65,8 @@ def clean(text):
 
 
 def safe_link(url):
-    return url if re.match(r"https?://[^\s\"'<>]+$", str(url or "")) else None
+    url = str(url or "").strip()
+    return url if re.fullmatch(r"https?://[^\s\"'<>]+", url) else None
 
 
 # ---------- Fetch ----------
@@ -75,8 +76,20 @@ def fetch_feed(url):
         return r.read(5_000_000)
 
 
+DAY = re.compile(r"\b(\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December) (20\d\d)\b")
+
+
 def stamp_of(entry):
-    return entry.get("published_parsed") if "published" in entry else entry.get("updated_parsed") if "updated" in entry else None
+    """The publication date, in the 3 formats the regulators use. None when there is none."""
+    parsed = entry.get("published_parsed") if "published" in entry else entry.get("updated_parsed") if "updated" in entry else None
+    if parsed:
+        return tuple(parsed[:3])
+    try:                                                    # FCA: "Tuesday, December 29, 2026 - 10:00"
+        return datetime.strptime(str(entry.get("published")).split(" - ")[0], "%A, %B %d, %Y").timetuple()[:3]
+    except ValueError:
+        pass
+    found = DAY.findall(clean(entry.get("summary")))        # ESMA: "18 December 2026" at the end of the text
+    return datetime.strptime(" ".join(found[-1]), "%d %B %Y").timetuple()[:3] if found else None
 
 
 def fetch_articles(now, log, fetch=fetch_feed):
@@ -94,13 +107,13 @@ def fetch_articles(now, log, fetch=fetch_feed):
             continue
         kept, newest = 0, None
         # Newest first: some feeds are not sorted by date.
-        entries = sorted(entries, key=lambda e: tuple((stamp_of(e) or (9999,))[:6]), reverse=True)
+        entries = sorted(entries, key=lambda e: stamp_of(e) or (9999, 1, 1), reverse=True)
         for e in entries[:20]:
             link, title = safe_link(e.get("link")), clean(e.get("title"))
             if not link or not title:
                 continue
             stamp = stamp_of(e)
-            published = datetime(*stamp[:6], tzinfo=timezone.utc) if stamp else None
+            published = datetime(*stamp, tzinfo=timezone.utc) if stamp else None
             newest = newest or (published and published.date().isoformat())
             if published and published < cutoff:
                 continue
@@ -109,7 +122,7 @@ def fetch_articles(now, log, fetch=fetch_feed):
                              "published": published.date().isoformat() if published else None})
             kept += 1
         log("feed", source=source, entries=len(entries), kept=kept, newest=newest,
-            sample={k: str(entries[0].get(k))[:160] for k in ("title", "link", "published", "updated", "summary")})
+            sample={k: repr(entries[0].get(k))[:260] for k in ("title", "link", "published", "updated", "summary")})
     return articles, failed
 
 

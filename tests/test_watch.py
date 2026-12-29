@@ -162,7 +162,14 @@ class Rules(unittest.TestCase):
     def test_only_web_links(self):
         self.assertIsNone(ew.safe_link("javascript:alert(1)"))
         self.assertIsNone(ew.safe_link('https://x.eu/"onclick="x'))
+        self.assertEqual(ew.safe_link(" https://x.eu/a \n"), "https://x.eu/a")
         self.assertEqual(ew.safe_link("https://x.eu/a?b=1"), "https://x.eu/a?b=1")
+
+    def test_the_3_date_formats(self):
+        self.assertEqual(ew.stamp_of({"published": "x", "published_parsed": (2026, 12, 28, 17, 51)}), (2026, 12, 28))
+        self.assertEqual(ew.stamp_of({"published": "Tuesday, December 29, 2026 - 10:00"}), (2026, 12, 29))
+        self.assertEqual(ew.stamp_of({"summary": "&lt;span&gt;Moody's fined&lt;/span&gt; 02 July 2026"}), (2026, 7, 2))
+        self.assertIsNone(ew.stamp_of({"summary": "No date here"}))
 
     def test_clean_removes_double_encoded_tags(self):
         self.assertEqual(ew.clean("&amp;lt;b&amp;gt;Fine&amp;lt;/b&amp;gt; &lt;div class=x&gt;of 5"), "Fine of 5")
