@@ -22,6 +22,7 @@ import os
 import re
 import sys
 import time
+import urllib.parse
 import urllib.request
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -65,7 +66,8 @@ def clean(text):
 
 
 def safe_link(url):
-    url = str(url or "").strip()
+    # AMF links carry raw spaces and accents.
+    url = urllib.parse.quote(str(url or "").strip(), safe=":/?#[]@!$&()*+,;=%-._~\"'<>")
     return url if re.fullmatch(r"https?://[^\s\"'<>]+", url) else None
 
 
@@ -88,8 +90,12 @@ def stamp_of(entry):
         return datetime.strptime(str(entry.get("published")).split(" - ")[0], "%A, %B %d, %Y").timetuple()[:3]
     except ValueError:
         pass
-    found = DAY.findall(clean(entry.get("summary")))        # ESMA: "18 December 2026" at the end of the text
-    return datetime.strptime(" ".join(found[-1]), "%d %B %Y").timetuple()[:3] if found else None
+    raw = str(entry.get("summary") or "")                   # ESMA: a <time> tag, else "18 December 2026" after the title
+    tag = re.search(r'<time[^>]*datetime="(\d{4})-(\d\d)-(\d\d)', raw)
+    if tag:
+        return tuple(int(n) for n in tag.groups())
+    found = DAY.search(clean(raw))
+    return datetime.strptime(found.group(0), "%d %B %Y").timetuple()[:3] if found else None
 
 
 def fetch_articles(now, log, fetch=fetch_feed):
