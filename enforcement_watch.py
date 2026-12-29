@@ -108,7 +108,8 @@ def fetch_articles(now, log, fetch=fetch_feed):
                              "text": clean(e.get("summary") or e.get("description"))[:700],
                              "published": published.date().isoformat() if published else None})
             kept += 1
-        log("feed", source=source, entries=len(entries), kept=kept, newest=newest)
+        log("feed", source=source, entries=len(entries), kept=kept, newest=newest,
+            sample={k: str(entries[0].get(k))[:160] for k in ("title", "link", "published", "updated", "summary")})
     return articles, failed
 
 
@@ -310,6 +311,9 @@ def run(client, model, out_dir=ROOT, state_dir=ROOT, now=None, fetch=fetch_feed)
 
 
 if __name__ == "__main__":
+    if "--feeds" in sys.argv:   # checks the feeds only, no model
+        found, down = fetch_articles(datetime.now(timezone.utc), lambda event, **d: print(json.dumps({"event": event, **d}, ensure_ascii=False)))
+        sys.exit(f"{len(found)} articles, feeds down: {', '.join(down) or 'none'}" if down else 0)
     dry = "--dry-run" in sys.argv
     result = run(make_client(), os.environ["MODEL"], out_dir=os.path.join(ROOT, "out") if dry else ROOT)
     if result["problem"]:

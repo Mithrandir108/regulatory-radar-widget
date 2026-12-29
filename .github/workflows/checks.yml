@@ -17,6 +17,9 @@ jobs:
           python-version: "3.11"
       - run: pip install -r requirements.txt
       - run: python -m unittest discover tests
+      - name: Are the feeds alive?
+        continue-on-error: true
+        run: python enforcement_watch.py --feeds
   evals:
     if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-evals'
     runs-on: ubuntu-latest
