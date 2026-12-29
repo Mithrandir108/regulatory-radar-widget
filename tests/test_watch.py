@@ -70,6 +70,10 @@ class Run(Base):
         self.assertIsNone(r["problem"])
         self.assertEqual(self.widget(), "LAST GOOD WIDGET")
 
+    def test_newest_first_even_in_an_unsorted_feed(self):
+        old = [(f"Old {i}", f"https://www.fca.org.uk/o{i}", "", "Mon, 01 Jan 2024 09:00:00 GMT") for i in range(30)]
+        self.assertEqual(self.go(items=(*old, FINE))["kept"], 1)
+
     def test_model_down_publishes_nothing_and_flags_the_run(self):
         def down(title):
             raise TimeoutError("slow")
@@ -140,6 +144,14 @@ class Rules(unittest.TestCase):
         kept, _, why = ew.decide({"title": "New chair appointed", "text": "Ms Doe joins."}, {"outcome": "ban", "is_enforcement": True, "summary": "x"})
         self.assertFalse(kept)
         self.assertIn("code", why)
+
+    def test_charged_is_not_a_sanction(self):
+        a = {"title": "FCA charges Mr Doe", "text": "He was fined and banned in 2008."}
+        self.assertFalse(ew.decide(a, {"outcome": "charged", "is_enforcement": True, "summary": "Mr Doe was charged."})[0])
+
+    def test_a_court_shutdown_is_a_sanction(self):
+        a = {"title": "FCA secures court order to shut down Acme Limited", "text": ""}
+        self.assertTrue(ew.decide(a, {"outcome": "court order to shut down Acme Limited", "is_enforcement": True, "summary": "A court shut down Acme Limited."})[0])
 
     def test_feed_text_is_escaped(self):
         card = {"source": "fca", "title": "<img src=x onerror=alert(1)>", "link": "https://www.fca.org.uk/a", "summary": "<script>alert(1)</script>", "published": "2026-12-28", "seen": "2026-12-29"}
