@@ -1,0 +1,57 @@
+name: Checks
+# Tests on every pull request. The label "run-evals" adds the 40 labelled articles and a dry run on the live feeds.
+on:
+  pull_request:
+    types: [opened, synchronize, labeled]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    if: github.event.action != 'labeled'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover tests
+  evals:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-evals'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      MODEL: Qwen3.5-4B-Q4_K_M
+      MODEL_URL: https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_K_M.gguf
+      MODEL_SHA256: 00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4
+      MODEL_DIR: /home/runner/models
+      LLAMA_IMAGE: ghcr.io/ggml-org/llama.cpp@sha256:f4f011fbe563d864a1cac994d9f12962c58ce6b2cc62eaf75da758a85e2fb6b2
+      ANTHROPIC_BASE_URL: http://127.0.0.1:8080
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover tests
+      - uses: actions/cache@v4
+        with:
+          path: /home/runner/models
+          key: model-${{ env.MODEL_SHA256 }}
+      - name: Start the open model
+        run: .github/start-model.sh
+      - name: Old keyword filter, for comparison
+        run: python evals/run.py --keywords
+      - name: 40 articles x 3
+        run: python evals/run.py
+      - name: Dry run on the live feeds
+        if: always()
+        run: python enforcement_watch.py --dry-run && cat out/enforcement-widget.html | sed -n '/enforcement-grid">/,$p'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: radar-evals
+          path: |
+            evals/reports
+            out

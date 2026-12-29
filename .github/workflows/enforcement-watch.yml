@@ -1,39 +1,45 @@
 name: Update Enforcement Watch
-
+# Once a day, an open model from Hugging Face reads the new articles on the free GitHub runner. No key, no cost.
 on:
   schedule:
-    - cron: '0 */4 * * *'
+    - cron: "41 5 * * *"
   workflow_dispatch:
-
 permissions:
   contents: write
-
+concurrency:
+  group: enforcement-watch
 jobs:
   generate:
     runs-on: ubuntu-latest
-    
+    timeout-minutes: 90
+    env:
+      MODEL: Qwen3.5-4B-Q4_K_M
+      MODEL_URL: https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_K_M.gguf
+      MODEL_SHA256: 00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4
+      MODEL_DIR: /home/runner/models
+      LLAMA_IMAGE: ghcr.io/ggml-org/llama.cpp@sha256:f4f011fbe563d864a1cac994d9f12962c58ce6b2cc62eaf75da758a85e2fb6b2
+      ANTHROPIC_BASE_URL: http://127.0.0.1:8080
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-      
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
-      
-      - name: Install dependencies
-        run: |
-          pip install --upgrade pip
-          pip install -r requirements.txt
-      
-      - name: Generate enforcement widget
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover tests
+      - uses: actions/cache@v4
+        with:
+          path: /home/runner/models
+          key: model-${{ env.MODEL_SHA256 }}
+      - name: Start the open model
+        run: .github/start-model.sh
+      - name: Read, judge, publish
+        id: watch
         run: python enforcement_watch.py
-      
-      - name: Commit and push if changed
+      # Also after a failed run: the run log is kept, the last good widget stays as it is.
+      - name: Commit if changed
+        if: always() && steps.watch.outcome != 'skipped'
         run: |
-          git config --local user.email "action@github.com"
-          git config --local user.name "GitHub Action"
-          git add enforcement-widget.html
-          git diff --quiet && git diff --staged --quiet || (git commit -m "Update enforcement watch [automated]" && git push)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data enforcement-widget.html
+          git diff --staged --quiet || (git commit -m "Update enforcement watch [automated]" && git push)
