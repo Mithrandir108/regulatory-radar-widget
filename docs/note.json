@@ -1,0 +1,792 @@
+{
+  "meta": {
+    "agent": "Regulatory Radar",
+    "date": "Dec 30, 2026",
+    "author": "Florian Nègre",
+    "lang": "en",
+    "file": "regulatory-radar.build-note.html",
+    "status": {
+      "label": "Live",
+      "text": "1 run a day · open model (Qwen3.5-4B) · $0. No API key. First live run on Dec 30, 2026: 59 articles read, 6 kept, 0 errors."
+    }
+  },
+  "hero": {
+    "title": "6 regulators, read every morning.",
+    "accent": "Only enforcement actions kept.",
+    "lede": "A daily workflow reads the news feeds of 6 European financial regulators. An open model answers 1 question per article: is this a sanction already decided? Code checks the answer, then publishes the 5 latest with who, what & how much.",
+    "command": "python enforcement_watch.py --dry-run",
+    "primary": {
+      "label": "View demo",
+      "url": "https://mithrandir108.github.io/regulatory-radar-widget/enforcement-widget.html"
+    },
+    "secondary": {
+      "label": "Read the code",
+      "url": "https://github.com/Mithrandir108/regulatory-radar-widget"
+    },
+    "chips": [
+      "Python 3.11",
+      "Qwen3.5-4B, open model",
+      "llama.cpp",
+      "GitHub Actions",
+      "Static HTML widget"
+    ]
+  },
+  "stats": [
+    {
+      "value": "6",
+      "label": "regulator feeds: ESMA, ECB, EBA, AMF, BaFin, FCA"
+    },
+    {
+      "value": "40/40",
+      "label": "labelled articles read correctly, 3 times in a row"
+    },
+    {
+      "value": "0/20",
+      "label": "look-alikes published. The old keyword filter let 18 through"
+    },
+    {
+      "value": "15 min",
+      "label": "for the first live run, 59 articles"
+    },
+    {
+      "value": "$0",
+      "label": "per run, with no API key"
+    }
+  ],
+  "diagrams": [
+    {
+      "tab": "Pipeline",
+      "kicker": "Live · signal flow",
+      "title": "From 6 feeds to 5 cards.",
+      "caption": "Each new article is read once by the model, then checked by code. A failed run changes nothing online: the last good widget stays.",
+      "phases": [
+        "Fetch",
+        "Judge",
+        "Publish"
+      ],
+      "lanes": [
+        {
+          "id": "src",
+          "label": "01 / Sources"
+        },
+        {
+          "id": "run",
+          "label": "02 / Pipeline · GitHub Actions"
+        },
+        {
+          "id": "ex",
+          "label": "EX / Checks in code",
+          "style": "policy"
+        },
+        {
+          "id": "out",
+          "label": "03 / Output"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "feeds",
+          "lane": "src",
+          "col": 1,
+          "kind": "external",
+          "title": "6 regulator feeds",
+          "sub": "EU & national, RSS",
+          "detail": "ESMA, ECB banking supervision, EBA, AMF, BaFin, FCA. 20 s limit per feed."
+        },
+        {
+          "id": "cron",
+          "lane": "run",
+          "col": 0,
+          "kind": "tool",
+          "title": "Cron",
+          "sub": "once a day",
+          "detail": "GitHub Actions schedule at 05:41 UTC, plus a manual trigger."
+        },
+        {
+          "id": "fetch",
+          "lane": "run",
+          "col": 1,
+          "kind": "tool",
+          "title": "Fetch & clean",
+          "sub": "last 45 days",
+          "detail": "The 20 newest articles per feed. Tags are removed & each article already read is skipped."
+        },
+        {
+          "id": "model",
+          "lane": "run",
+          "col": 3,
+          "kind": "agent",
+          "title": "Open model",
+          "sub": "1 article, 1 form",
+          "detail": "Qwen3.5-4B on the free GitHub runner. It fills 3 fields: outcome, yes or no, summary."
+        },
+        {
+          "id": "check",
+          "lane": "ex",
+          "col": 3,
+          "kind": "policy",
+          "title": "Code checks",
+          "sub": "form, outcome, figures",
+          "detail": "The form is valid, the outcome is a sanction, and each figure is in the article."
+        },
+        {
+          "id": "last",
+          "lane": "ex",
+          "col": 1,
+          "kind": "policy",
+          "title": "Last good widget",
+          "sub": "kept on failure",
+          "detail": "Every feed down, or more than 20% model errors: nothing is published & the run turns red."
+        },
+        {
+          "id": "html",
+          "lane": "out",
+          "col": 4,
+          "kind": "user",
+          "title": "Widget HTML",
+          "sub": "5 latest actions",
+          "detail": "1 card per action: regulator, date, linked title, summary. Every field is escaped."
+        },
+        {
+          "id": "log",
+          "lane": "out",
+          "col": 2,
+          "kind": "context",
+          "title": "Run log",
+          "sub": "1 line, trace_id",
+          "detail": "Articles, errors, tokens, cost & time of each run, in data/runs.jsonl."
+        }
+      ],
+      "edges": [
+        {
+          "from": "cron",
+          "to": "fetch",
+          "tone": "plain"
+        },
+        {
+          "from": "feeds",
+          "to": "fetch",
+          "label": "RSS",
+          "tone": "main"
+        },
+        {
+          "from": "fetch",
+          "to": "model",
+          "label": "new articles",
+          "tone": "main"
+        },
+        {
+          "from": "model",
+          "to": "check",
+          "label": "form",
+          "tone": "main"
+        },
+        {
+          "from": "check",
+          "to": "html",
+          "label": "kept",
+          "tone": "main",
+          "route": "hv"
+        },
+        {
+          "from": "fetch",
+          "to": "last",
+          "label": "failed run",
+          "tone": "policy",
+          "dashed": true
+        },
+        {
+          "from": "check",
+          "to": "log",
+          "label": "every decision",
+          "tone": "trace",
+          "dashed": true
+        }
+      ]
+    },
+    {
+      "tab": "1 article",
+      "kicker": "As built · failure path",
+      "title": "Yes is not enough.",
+      "caption": "A yes from the model goes through 3 checks. The case that shaped them: a person charged, with an old ban mentioned in the text.",
+      "phases": [
+        "Read",
+        "Check",
+        "Decide"
+      ],
+      "lanes": [
+        {
+          "id": "run",
+          "label": "01 / Reading"
+        },
+        {
+          "id": "ex",
+          "label": "EX / Checks in code",
+          "style": "policy"
+        },
+        {
+          "id": "out",
+          "label": "02 / Decision"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "art",
+          "lane": "run",
+          "col": 0,
+          "kind": "context",
+          "title": "1 article",
+          "sub": "title & text",
+          "detail": "700 characters at most, passed as data."
+        },
+        {
+          "id": "model",
+          "lane": "run",
+          "col": 2,
+          "kind": "agent",
+          "title": "Open model",
+          "sub": "outcome, yes, summary",
+          "detail": "300 output tokens at most, 180 s limit per call."
+        },
+        {
+          "id": "form",
+          "lane": "ex",
+          "col": 2,
+          "kind": "policy",
+          "title": "Valid form",
+          "sub": "3 fields, right types",
+          "detail": "A form that is not valid counts as an error. The next run reads the article again."
+        },
+        {
+          "id": "word",
+          "lane": "ex",
+          "col": 3,
+          "kind": "policy",
+          "title": "Decided sanction",
+          "sub": "fine, ban, sentence",
+          "detail": "Charged, pleaded guilty: nothing is decided yet, so the article is dropped."
+        },
+        {
+          "id": "fig",
+          "lane": "ex",
+          "col": 4,
+          "kind": "policy",
+          "title": "Figures in source",
+          "sub": "else regulator text",
+          "detail": "A figure that is not in the article: the summary is replaced by the regulator's own text."
+        },
+        {
+          "id": "no",
+          "lane": "out",
+          "col": 2,
+          "kind": "policy",
+          "title": "Left out",
+          "sub": "with the reason",
+          "detail": "Stored with its reason in data/decisions.json."
+        },
+        {
+          "id": "yes",
+          "lane": "out",
+          "col": 4,
+          "kind": "user",
+          "title": "Card",
+          "sub": "in the widget",
+          "detail": "Published when it is among the 5 latest."
+        }
+      ],
+      "edges": [
+        {
+          "from": "art",
+          "to": "model",
+          "tone": "main"
+        },
+        {
+          "from": "model",
+          "to": "form",
+          "tone": "main"
+        },
+        {
+          "from": "form",
+          "to": "word",
+          "tone": "main"
+        },
+        {
+          "from": "word",
+          "to": "fig",
+          "tone": "main"
+        },
+        {
+          "from": "fig",
+          "to": "yes",
+          "label": "kept",
+          "tone": "main"
+        },
+        {
+          "from": "word",
+          "to": "no",
+          "label": "dropped",
+          "tone": "policy",
+          "dashed": true
+        }
+      ]
+    }
+  ],
+  "map": {
+    "eyebrow": "The note in questions",
+    "title": "Ask the build",
+    "accent": "anything.",
+    "lede": "6 questions a reviewer asks first. Each answer is short and points to the figure behind it."
+  },
+  "questions": [
+    {
+      "q": "What is it made of?",
+      "type": "Architecture",
+      "answer": "1 Python script, 1 daily GitHub Actions workflow, 1 open model on the same free machine, and a static HTML widget in the repo.",
+      "figure": "0",
+      "figureLabel": "servers & API keys",
+      "href": "#tour"
+    },
+    {
+      "q": "What does the model decide?",
+      "type": "Agent logic",
+      "answer": "1 question per article: is a sanction already decided against someone? It also writes the summary. Fetching, checks, dates & publishing stay in code.",
+      "figure": "1",
+      "figureLabel": "article per reading",
+      "href": "#tour"
+    },
+    {
+      "q": "What happens when it fails?",
+      "type": "Fallback",
+      "answer": "The last good widget stays online and the run turns red. An article with a model error is read again the next day.",
+      "figure": "20%",
+      "figureLabel": "model errors at most",
+      "href": "#ops"
+    },
+    {
+      "q": "How do we know it works?",
+      "type": "Evals",
+      "answer": "40 real articles, 20 sanctions & 20 look-alikes, read 3 times each. All 120 readings are correct.",
+      "figure": "120/120",
+      "figureLabel": "readings correct",
+      "href": "#checks"
+    },
+    {
+      "q": "What does it cost?",
+      "type": "Cost & latency",
+      "answer": "$0. The model runs on the free GitHub machine, about 12 s per article. A daily job has time for that.",
+      "figure": "$0",
+      "figureLabel": "per run",
+      "href": "#deploy"
+    },
+    {
+      "q": "What is it worth?",
+      "type": "Value",
+      "answer": "A compliance or risk team sees new sanctions from 6 regulators in 1 place, every morning, with the amount in the summary.",
+      "figure": "6 → 1",
+      "figureLabel": "sources into 1 widget",
+      "href": "#value"
+    }
+  ],
+  "build": {
+    "eyebrow": "How it was built",
+    "title": "A daily workflow,",
+    "accent": "with 1 model step at the center.",
+    "lede": "The model reads and judges. Everything around it is plain code that runs on a schedule.",
+    "milestones": [
+      {
+        "kicker": "Start",
+        "name": "Every 4 hours, on Claude",
+        "text": "1 call for all items, with a keyword filter as backup. 1,704 updates in 340 days."
+      },
+      {
+        "kicker": "Review",
+        "name": "The backup was the problem",
+        "text": "On 40 real articles, the keyword filter published 18 of 20 look-alikes."
+      },
+      {
+        "kicker": "Rebuild",
+        "name": "1 article, 1 form",
+        "text": "An open model reads each article once. Code checks the form, the outcome & the figures."
+      },
+      {
+        "kicker": "Evals",
+        "name": "A gate before going live",
+        "text": "0 look-alikes published & 9 of 10 sanctions found, in every trial. Else the workflow stays off."
+      },
+      {
+        "kicker": "Live",
+        "name": "First run on Dec 30, 2026",
+        "text": "59 articles, 6 kept, 0 errors, 6 feeds out of 6."
+      }
+    ],
+    "loop": "Change on a branch → 20 tests → 40 articles x 3 on the open model → dry run on the live feeds → my OK → merge.",
+    "choices": [
+      {
+        "kicker": "Choice",
+        "name": "Open model",
+        "text": "A daily job can wait 12 s per article. No key, no bill, and it can run on a client's own machine."
+      },
+      {
+        "kicker": "Choice",
+        "name": "1 article at a time",
+        "text": "A small model answers 1 clear question well. Each decision is stored with its reason."
+      },
+      {
+        "kicker": "Choice",
+        "name": "Git as the database",
+        "text": "The widget, the decisions & the run log are files in the repo. History and rollback come free."
+      },
+      {
+        "kicker": "Said no to",
+        "name": "A keyword fallback",
+        "text": "A late widget beats a wrong widget. Nothing is published when the model fails."
+      }
+    ]
+  },
+  "checks": {
+    "eyebrow": "Verified delivery",
+    "title": "Tested on real articles,",
+    "accent": "before the schedule came back.",
+    "lede": "The gate ran on Dec 29, 2026 with the same model, machine & code as the daily run.",
+    "steps": [
+      {
+        "name": "tests",
+        "title": "20 tests, no network",
+        "text": "Model down, feeds down, bad form, caps, dates, escaping, links.",
+        "status": "pass"
+      },
+      {
+        "name": "gate",
+        "title": "20 articles decide",
+        "text": "10 of 10 sanctions found, 0 of 10 look-alikes published, 3 times in a row.",
+        "status": "pass"
+      },
+      {
+        "name": "held-out",
+        "title": "20 articles kept aside",
+        "text": "1 look-alike passed on the first try: a person charged. The code now drops it. Final score: 20 of 20.",
+        "status": "pass"
+      },
+      {
+        "name": "live",
+        "title": "First run on the live feeds",
+        "text": "59 articles, 6 kept, 0 errors, 15 min, Dec 30, 2026.",
+        "status": "pass"
+      },
+      {
+        "name": "claude",
+        "title": "Same articles on Claude",
+        "text": "The code runs on Claude with a key. This test has not run.",
+        "status": "pending"
+      }
+    ],
+    "terminalTitle": "evals · Qwen3.5-4B",
+    "terminal": [
+      "$ python evals/run.py",
+      "pass gate: 10 of 10 actions, 0 of 10 look-alikes",
+      "pass held_out: 10 of 10 actions, 0 of 10 look-alikes",
+      "pass errors: 0 of 120",
+      "$ python evals/run.py --keywords",
+      "old filter: 19 of 20 actions, 18 of 20 look-alikes"
+    ],
+    "receipt": {
+      "rows": [
+        {
+          "label": "readings",
+          "value": "120/120",
+          "chips": [
+            "20 sanctions",
+            "20 look-alikes",
+            "3 trials"
+          ]
+        },
+        {
+          "label": "tests",
+          "value": "20/20",
+          "chips": [
+            "errors",
+            "caps",
+            "dates",
+            "escaping"
+          ]
+        },
+        {
+          "label": "live run",
+          "value": "59 → 6",
+          "chips": [
+            "6 feeds",
+            "0 errors",
+            {
+              "label": "Claude",
+              "status": "pending"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "run": {
+    "eyebrow": "Run it",
+    "title": "3 steps.",
+    "accent": "No key for the tests.",
+    "lede": "The tests run offline. A dry run writes to a separate folder and changes nothing online.",
+    "tabs": [
+      {
+        "label": "Tests",
+        "lines": [
+          "# Python 3.11",
+          "$ pip install -r requirements.txt",
+          "$ python -m unittest discover tests"
+        ]
+      },
+      {
+        "label": "Open model",
+        "lines": [
+          "# Free GitHub runner, no key",
+          "> Actions · Checks · Run workflow",
+          "> Read the report: 40 articles, then a dry run on the live feeds"
+        ]
+      },
+      {
+        "label": "Claude",
+        "lines": [
+          "# Your own key",
+          "$ export MODEL=claude-haiku-5-5",
+          "$ export ANTHROPIC_API_KEY=...",
+          "$ python enforcement_watch.py --dry-run"
+        ]
+      }
+    ],
+    "steps": [
+      {
+        "title": "Fetch",
+        "text": "6 feeds, last 45 days, 20 articles each at most."
+      },
+      {
+        "title": "Judge",
+        "text": "The model reads each new article once. Code checks its answer."
+      },
+      {
+        "title": "Publish",
+        "text": "The 5 latest actions. The run log is saved each time."
+      }
+    ]
+  },
+  "deploy": {
+    "eyebrow": "Deployment pattern",
+    "title": "What runs where,",
+    "accent": "& what it touches.",
+    "lede": "The public 1-page view of the deployment: data flow, security, cost, and what changes for a compliance team.",
+    "cards": [
+      {
+        "kicker": "Data flow",
+        "title": "In, stored, out",
+        "items": [
+          "In: public regulator feeds",
+          "Stored: decisions & run log in Git",
+          "Out: 5 cards, once a day"
+        ]
+      },
+      {
+        "kicker": "Security",
+        "title": "Public data, no secret",
+        "items": [
+          "No API key",
+          "Model file & server pinned by fingerprint",
+          "Feed text escaped, web links only"
+        ]
+      },
+      {
+        "kicker": "Cost & latency",
+        "title": "$0 per run",
+        "items": [
+          "About 12 s per article",
+          "15 min for 59 articles",
+          "The next runs read new articles only"
+        ]
+      },
+      {
+        "kicker": "Monitoring",
+        "title": "1 line per run",
+        "items": [
+          "Error share, tokens, cost, time",
+          "Feeds that failed, by name",
+          "A red run when the limits are passed"
+        ]
+      },
+      {
+        "kicker": "Real client",
+        "title": "A compliance team's radar",
+        "items": [
+          "Their regulators & definitions",
+          "The model on their own servers",
+          "Alerts to Slack or email"
+        ]
+      },
+      {
+        "kicker": "Rollback",
+        "title": "3 steps back",
+        "items": [
+          "Disable the workflow",
+          "Revert the last widget commit",
+          "The page keeps the last good widget"
+        ]
+      }
+    ]
+  },
+  "value": {
+    "eyebrow": "Domain & business value",
+    "title": "6 regulators,",
+    "accent": "1 place to read them.",
+    "lede": "Each lever has a measure a compliance team can count.",
+    "rows": [
+      {
+        "audience": "Compliance & risk",
+        "lever": "New sanctions in 1 widget, with the amount",
+        "measure": "Hours between publication and first read"
+      },
+      {
+        "audience": "Leadership",
+        "lever": "Peer enforcement as a signal for own controls",
+        "measure": "Items reviewed in the monthly risk meeting"
+      },
+      {
+        "audience": "Engineering",
+        "lever": "No server & no key to run",
+        "measure": "Failed runs a month"
+      }
+    ]
+  },
+  "ops": {
+    "title": "From 18 look-alikes",
+    "accent": "to 0, on the same articles.",
+    "lede": "The measured start, the pilot frame and the failures already found, on 1 page.",
+    "baseline": [
+      {
+        "value": "40/40",
+        "label": "articles read correctly, 3 times in a row",
+        "source": "Qwen3.5-4B, Dec 29, 2026"
+      },
+      {
+        "value": "18/20",
+        "label": "look-alikes published by the old keyword filter",
+        "source": "Same articles, Dec 29, 2026"
+      },
+      {
+        "value": "To measure",
+        "label": "cards a compliance reader confirms",
+        "source": "Pilot, 4 weeks"
+      }
+    ],
+    "pilot": {
+      "scope": "2 regulators, 4 weeks, 1 compliance reader who marks each card.",
+      "out": "Alerts, archives & legal advice.",
+      "success": "0 look-alikes in the widget over 4 weeks.",
+      "stop": "2 look-alikes in 1 week: the workflow is disabled and the last good widget stays."
+    },
+    "postmortem": [
+      {
+        "date": "Dec 28, 2026",
+        "symptom": "The widget could show ordinary news as enforcement actions, on a green run.",
+        "cause": "When the model & the keyword filter both returned nothing, the script published the 3 latest articles.",
+        "fix": "The last good widget stays online. A failed run turns red. Done Dec 30, 2026.",
+        "guard": "1 test with 0 matching articles, 1 test with the model down."
+      },
+      {
+        "date": "Dec 29, 2026",
+        "symptom": "2 of 6 regulators brought no article, and nothing said so.",
+        "cause": "The BaFin feed address answered 404. AMF links held spaces, so the new script refused them.",
+        "fix": "BaFin's Measures & sanctions feed, and AMF links repaired. Done Dec 30, 2026.",
+        "guard": "Each run names the feeds that failed. A feed check runs on every pull request."
+      }
+    ],
+    "signals": [
+      {
+        "q": "Share of runs that triggered a fallback",
+        "answer": "0%",
+        "text": "0 of 1 live run, 0 model errors on 59 articles. A failed run keeps the last good widget."
+      },
+      {
+        "q": "Worst unit cost of the week",
+        "answer": "$0",
+        "text": "Open model on a free GitHub machine. The run log holds the cost of each run."
+      }
+    ],
+    "invariants": [
+      {
+        "name": "Strict timeout",
+        "status": "pass",
+        "text": "20 s per feed, 180 s per model call, 90 min per run."
+      },
+      {
+        "name": "Validated output schema",
+        "status": "pass",
+        "text": "3 fields, checked again in code. A bad form counts as an error."
+      },
+      {
+        "name": "Token & cost cap per run",
+        "status": "pass",
+        "text": "60 articles, 300 output tokens each, 80,000 tokens per run."
+      },
+      {
+        "name": "Structured log with trace_id",
+        "status": "pass",
+        "text": "JSON lines. 1 summary line per run in data/runs.jsonl."
+      }
+    ]
+  },
+  "facts": {
+    "eyebrow": "Build facts",
+    "title": "A build you can inspect",
+    "accent": "& question.",
+    "items": [
+      {
+        "q": "Is this an agent?",
+        "a": "An AI workflow. 1 model step makes the judgment: is this a sanction already decided? Code owns everything else."
+      },
+      {
+        "q": "Why an open model?",
+        "a": "A daily job has time, so a small model on a free machine is enough. It can also run on a client's own servers. The same code runs on Claude."
+      },
+      {
+        "q": "What counts as an enforcement action?",
+        "a": "A fine, a ban, a sentence, a confiscation, a permission removed or a firm shut down by a court. Charges, investigations & guilty pleas wait for the outcome."
+      },
+      {
+        "q": "How do you stop invented figures?",
+        "a": "Each figure in a summary must be in the article. If 1 is missing, the regulator's own text is shown."
+      },
+      {
+        "q": "What are the known limits?",
+        "a": "40 articles, labelled by hand. A supervisory order with no sanction word is left out: 1 case on the first live run, State Street in Germany."
+      },
+      {
+        "q": "What did you say no to?",
+        "a": "A server, a database, and alerts before a reader has marked the cards."
+      }
+    ],
+    "links": [
+      {
+        "label": "Widget",
+        "url": "https://mithrandir108.github.io/regulatory-radar-widget/enforcement-widget.html"
+      },
+      {
+        "label": "Repository",
+        "url": "https://github.com/Mithrandir108/regulatory-radar-widget"
+      },
+      {
+        "label": "Eval report",
+        "url": "https://github.com/Mithrandir108/regulatory-radar-widget/blob/main/evals/reports/open.md"
+      },
+      {
+        "label": "Run log",
+        "url": "https://github.com/Mithrandir108/regulatory-radar-widget/blob/main/data/runs.jsonl"
+      },
+      {
+        "label": "Workflow",
+        "url": "https://github.com/Mithrandir108/regulatory-radar-widget/blob/main/.github/workflows/enforcement-watch.yml"
+      }
+    ],
+    "note": "What I faked: nothing in the live run. The unit tests use a fake model & fake feeds."
+  }
+}
