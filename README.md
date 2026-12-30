@@ -40,5 +40,4 @@ python evals/run.py                        # 40 labelled articles x 3
 
 ## Limits
 
-- The BaFin feed address answers 404 since at least Dec 29, 2026. 5 regulators are read until it is replaced. The run log names it in `feeds_failed`.
 - The widget is a reading aid. Read the regulator's page before you act.

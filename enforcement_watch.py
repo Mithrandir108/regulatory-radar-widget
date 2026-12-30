@@ -50,7 +50,7 @@ FEEDS = {
     "ecb": ("ECB", "https://www.bankingsupervision.europa.eu/rss/pub.html"),
     "eba": ("EBA", "https://www.eba.europa.eu/news-press/news/rss.xml"),
     "amf": ("AMF", "https://www.amf-france.org/en/flux-rss/display/23"),
-    "bafin": ("BaFin", "https://www.bafin.de/SiteGlobals/Functions/RSSFeed/EN/RSSNewsfeed_EN"),
+    "bafin": ("BaFin", "https://www.bafin.de/EN/service/rss/_function/RSS_Massnahmen.xml?nn=187494"),
     "fca": ("FCA", "https://www.fca.org.uk/news/rss.xml"),
 }
 

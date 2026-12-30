@@ -60,6 +60,6 @@ Run: https://github.com/Mithrandir108/regulatory-radar-widget/actions/runs/52557
 
 **How the held-out set was used.** 1st run: 1 of 10 look-alikes published, "FCA charges Shaun Lawrence". A charge is not a sanction yet, so the code now rejects it. From then on this set is no longer fully independent.
 
-**Dry run on the live feeds, Dec 29, 2026:** 57 articles read in 11 min, 5 kept, 52 left out, 0 model errors, $0. The BaFin feed answers 404.
+**Dry run on the live feeds, Dec 29, 2026:** 57 articles read in 11 min, 5 kept, 52 left out, 0 model errors, $0. The old BaFin address answered 404 that day. It was replaced on Dec 30 by BaFin's own "Measures & sanctions" feed.
 
 **Limits.** 40 articles, labelled by 1 reader. The look-alikes come from what this widget published by mistake in 2026.
