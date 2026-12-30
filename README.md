@@ -3,6 +3,7 @@
 Reads the news feeds of 6 European financial regulators once a day (ESMA, ECB, EBA, AMF, BaFin, FCA) and keeps only the enforcement actions: a fine, a ban, a sentence or another sanction already decided.
 
 - **Widget:** https://mithrandir108.github.io/regulatory-radar-widget/enforcement-widget.html
+- **Build note:** https://claude.ai/artifact/SErwwFTxTeCnF4ezGadCVX
 - **Type:** AI Workflow. 1 model step, everything else is code.
 - **Model:** Qwen3.5-4B, an open model from Hugging Face (Apache 2.0). It runs on the free GitHub runner: no key, $0. The same code runs on Claude with `ANTHROPIC_API_KEY` & `MODEL`.
 
