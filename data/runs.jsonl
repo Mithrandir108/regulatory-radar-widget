@@ -1,0 +1,1 @@
+{"trace_id": "73c405073939", "at": "2026-12-30T08:20:16+00:00", "model": "Qwen3.5-4B-Q4_K_M", "feeds_failed": [], "articles": 59, "judged": 59, "kept": 6, "errors": 0, "error_share": 0.0, "capped": false, "tokens_in": 42822, "tokens_out": 3500, "cost_usd": 0.0, "worst_article_usd": 0, "seconds": 871, "cards": 5, "published": true, "problem": null}
