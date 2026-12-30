@@ -1,97 +1,43 @@
-[README.md](https://github.com/user-attachments/files/24644397/README.3.md)
 # Regulatory Radar Widget
 
-Automated enforcement intelligence for European financial services regulators.
+Reads the news feeds of 6 European financial regulators once a day (ESMA, ECB, EBA, AMF, BaFin, FCA) and keeps only the enforcement actions: a fine, a ban, a sentence or another sanction already decided.
 
-## Overview
+- **Widget:** https://mithrandir108.github.io/regulatory-radar-widget/enforcement-widget.html
+- **Type:** AI Workflow. 1 model step, everything else is code.
+- **Model:** Qwen3.5-4B, an open model from Hugging Face (Apache 2.0). It runs on the free GitHub runner: no key, $0. The same code runs on Claude with `ANTHROPIC_API_KEY` & `MODEL`.
 
-This widget automatically fetches, filters, and displays enforcement actions from:
-- **ESMA** (European Securities and Markets Authority)
-- **ECB** (European Central Bank - Banking Supervision)
-- **EBA** (European Banking Authority)
-- **AMF** (Autorité des Marchés Financiers - France)
+## How it works
 
-Powered by Claude AI for intelligent filtering and summarization.
+1. Fetch the 6 feeds. 20 s limit per feed.
+2. The model reads each new article once & fills a strict form: outcome, yes or no, summary.
+3. The code checks the form, asks for a sanction word in the article, and drops any figure the article does not contain.
+4. The 5 latest actions are published. No action, or a failed run: the last good widget stays online.
 
-## Features
+## 4 production invariants
 
-- ✅ Automated updates every 4 hours via GitHub Actions
-- ✅ AI-powered filtering (enforcement actions only)
-- ✅ Clean, responsive HTML widget
-- ✅ Hosted on GitHub Pages (free)
+| Invariant | Value |
+|---|---|
+| Strict timeout | 20 s per feed, 180 s per model call, 90 min per run |
+| Validated output | Forced form, checked again in code |
+| Token & cost cap | 60 articles, 300 output tokens each, 80,000 tokens per run |
+| Structured log | JSON lines with `trace_id`. 1 line per run in `data/runs.jsonl`: error share, cost, tokens |
 
-## Live Widget
+A run turns red when every feed fails, or when more than 20% of the articles get a model error.
 
-```
-https://mithrandir108.github.io/regulatory-radar-widget/enforcement-widget.html
-```
-
-## Setup
-
-### 1. Add Anthropic API Key
-
-Settings → Secrets and variables → Actions → New repository secret:
-- **Name:** `ANTHROPIC_API_KEY`
-- **Value:** Your Anthropic API key (get it at https://console.anthropic.com)
-
-### 2. Enable GitHub Pages
-
-Settings → Pages:
-- **Source:** Deploy from branch `main`
-- **Folder:** `/ (root)`
-
-### 3. Run Workflow
-
-Actions → "Update Enforcement Watch" → Run workflow
-
-The widget will update automatically every 4 hours.
-
-## Manual Execution
+## Run it
 
 ```bash
 pip install -r requirements.txt
-export ANTHROPIC_API_KEY="your-key-here"
-python enforcement_watch.py
+python -m unittest discover tests          # no key, no network
+export MODEL=claude-haiku-5-5 ANTHROPIC_API_KEY=...
+python enforcement_watch.py --dry-run      # writes to out/ only
+python evals/run.py                        # 40 labelled articles x 3
 ```
 
-## Embed in Website
+## Evals
 
-```html
-<iframe 
-  src="https://mithrandir108.github.io/regulatory-radar-widget/enforcement-widget.html"
-  width="100%"
-  height="800"
-  frameborder="0"
-  scrolling="no"
-  style="border: none;"
-></iframe>
-```
+40 real articles that this widget published in 2026, labelled by hand: 20 decide the gate, 20 were kept aside. The gate: 0 look-alikes published & 9 of 10 real actions found. Put the label `run-evals` on a pull request to run them on the open model. Reports: `evals/reports/`.
 
-## File Structure
+## Limits
 
-```
-regulatory-radar-widget/
-├── .github/
-│   └── workflows/
-│       └── enforcement-watch.yml  # GitHub Actions workflow
-├── enforcement_watch.py           # Main Python script
-├── requirements.txt               # Dependencies
-├── enforcement-widget.html        # Generated HTML (auto-updated)
-└── README.md
-```
-
-## Technical Details
-
-- **Language:** Python 3.11+
-- **AI Model:** Claude Sonnet 4
-- **RSS Parser:** feedparser 6.0+
-- **Update Frequency:** Every 4 hours (0 */4 * * *)
-- **Cache:** None (always fresh data)
-
-## License
-
-MIT License - Feel free to use and adapt.
-
-## Author
-
-**Florian Nègre**  
+- The widget is a reading aid. Read the regulator's page before you act.
