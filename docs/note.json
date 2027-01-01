@@ -100,7 +100,7 @@
           "kind": "tool",
           "title": "Cron",
           "sub": "once a day",
-          "detail": "GitHub Actions schedule at 05:41 UTC, plus a manual trigger."
+          "detail": "GitHub Actions schedule at 03:23 UTC, plus a manual trigger."
         },
         {
           "id": "fetch",
