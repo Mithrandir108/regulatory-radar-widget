@@ -2,7 +2,7 @@ name: Update Enforcement Watch
 # Once a day, an open model from Hugging Face reads the new articles on the free GitHub runner. No key, no cost.
 on:
   schedule:
-    - cron: "41 5 * * *"
+    - cron: "23 3 * * *"
   workflow_dispatch:
 permissions:
   contents: write
